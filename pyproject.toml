@@ -23,8 +23,8 @@ dev = ["pytest>=7.0"]
 [project.scripts]
 deaddep = "deaddep.cli:main"
 [project.urls]
-Homepage = "https://github.com/yourusername/deaddep"
-Repository = "https://github.com/yourusername/deaddep"
+Homepage = "https://github.com/fjdysq00/deaddep"
+Repository = "https://github.com/fjdysq00/deaddep"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

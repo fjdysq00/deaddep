@@ -120,7 +120,7 @@ deaddep scan . --include-dev
 ## Development
 
 ```bash
-git clone https://github.com/yourusername/deaddep.git
+git clone https://github.com/fjdysq00/deaddep.git
 cd deaddep
 pip install -e ".[dev]"
 pytest tests/ -v
