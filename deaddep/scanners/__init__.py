@@ -65,6 +65,33 @@ GO_STDLIB = {
     "syscall", "runtime", "unsafe", "go/ast", "go/parser", "go/token",
 }
 
+# Known pip package-to-import name mappings (package name -> possible import names)
+KNOWN_IMPORT_NAMES = {
+    "python-dotenv": ["dotenv"],
+    "python-dateutil": ["dateutil"],
+    "python-multipart": ["multipart"],
+    "python-jose": ["jose"],
+    "pillow": ["PIL"],
+    "opencv-python": ["cv2"],
+    "opencv-python-headless": ["cv2"],
+    "scikit-learn": ["sklearn"],
+    "scikit-image": ["skimage"],
+    "beautifulsoup4": ["bs4"],
+    "pyyaml": ["yaml"],
+    "python-magic": ["magic"],
+    "attrs": ["attr"],
+    "pyserial": ["serial"],
+    "python-Levenshtein": ["Levenshtein"],
+    "paho-mqtt": ["paho"],
+    "protobuf": ["google.protobuf"],
+    "pyjwt": ["jwt"],
+    "python-telegram-bot": ["telegram"],
+    "pywin32": ["win32api", "win32con"],
+    "mysql-connector-python": ["mysql.connector"],
+    "psycopg2-binary": ["psycopg2"],
+    "psycopg2": ["psycopg2"],
+}
+
 
 def scan_source_files(project_path: str, ecosystem: str) -> Tuple[List[Usage], Set[str]]:
     """Scan source files for imports. Returns (usages, raw_import_names)."""
@@ -272,6 +299,13 @@ def match_deps_to_imports(
         variants.add(d.name.replace("_", "-"))
         # ruby: activerecord vs active_record
         variants.add(d.name.replace("_", ""))
+        # Known package-to-import name mappings (pip packages with different import names)
+        if ecosystem == "pip":
+            for pkg_import in KNOWN_IMPORT_NAMES.get(d.name, []):
+                variants.add(pkg_import)
+        # Go: strip version suffix for module matching (github.com/user/repo/v5 -> github.com/user/repo)
+        if ecosystem == "go" and re.search(r'/v\d+$', d.name):
+            variants.add(re.sub(r'/v\d+$', '', d.name))
         dep_variants[d.name] = variants
 
     # Also collect bin/script names from package.json for npm

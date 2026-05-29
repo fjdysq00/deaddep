@@ -54,14 +54,56 @@ def _is_dev_dep(name: str, deps: List[Dependency]) -> bool:
 
 def _explain_unused(dep: Dependency, usages: List[Usage], ecosystem: str) -> str:
     """Generate explanation for why a dep is unused."""
-    related = [u for u in usages if _names_related(dep.name, u.dep_name)]
+    name = dep.name
+
+    # TypeScript type definition packages — never imported directly
+    if name.startswith("@types/"):
+        base = name[7:]  # @types/react -> react
+        has_base_import = any(u.dep_name == base for u in usages)
+        if has_base_import:
+            return f"Type definitions for '{base}' (implicit via TypeScript)"
+        return "Type definition package (not imported directly)"
+
+    # Build tools and CLI-only packages — used as commands, not imports
+    cli_packages = {
+        "webpack", "vite", "rollup", "esbuild", "parcel",
+        "typescript", "eslint", "prettier", "stylelint",
+        "jest", "mocha", "vitest", "cypress", "playwright",
+        "@vitejs/plugin-react", "@vitejs/plugin-vue",
+        "tailwindcss", "postcss", "autoprefixer",
+        "husky", "lint-staged", "commitlint",
+        "gunicorn", "uvicorn", "waitress",
+        "pytest", "tox", "black", "ruff", "mypy", "isort",
+    }
+    if name in cli_packages or name.startswith("@commitlint/"):
+        return "CLI/build tool (not imported directly)"
+
+    # Check if a related import exists (refined: avoid false positives from scoped names)
+    related = [u for u in usages if _names_related(name, u.dep_name)]
     if related:
         return f"Imported in {related[0].file_path}:{related[0].line_number} but matched to a different dep"
     return "No imports found in source code"
 
 
 def _names_related(dep_name: str, import_name: str) -> bool:
-    """Check if a dep name and import name are related but not matched."""
+    """Check if a dep name and import name are related but not matched.
+    More conservative than substring matching to avoid false positives.
+    """
     d = dep_name.lower().replace("-", "").replace("_", "")
     i = import_name.lower().replace("-", "").replace("_", "")
-    return d in i or i in d
+
+    # Exact match (after normalization) — already handled by matcher, skip
+    if d == i:
+        return False
+
+    # Scoped npm package: @scope/name -> match only if import == "name"
+    if dep_name.startswith("@") and "/" in dep_name:
+        base = dep_name.split("/")[-1].lower().replace("-", "").replace("_", "")
+        return base == i or i == base
+
+    # pip: package-name -> package_name (already normalized)
+    # Only match if one is a prefix of the other with a separator
+    if d.startswith(i) or i.startswith(d):
+        return True
+
+    return False
