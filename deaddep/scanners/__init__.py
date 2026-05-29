@@ -90,6 +90,54 @@ KNOWN_IMPORT_NAMES = {
     "mysql-connector-python": ["mysql.connector"],
     "psycopg2-binary": ["psycopg2"],
     "psycopg2": ["psycopg2"],
+    # Django ecosystem
+    "djangorestframework": ["rest_framework"],
+    "django-rest-framework": ["rest_framework"],
+    "django-cors-headers": ["corsheaders"],
+    "django-environ": ["environ"],
+    "django-storages": ["storages"],
+    "django-redis": ["django_redis"],
+    "channels-redis": ["channels_redis"],
+    "django-filter": ["django_filters"],
+    "django-allauth": ["allauth"],
+    "dj-rest-auth": ["dj_rest_auth"],
+    "django-extensions": ["django_extensions"],
+    "django-debug-toolbar": ["debug_toolbar"],
+    "django-crispy-forms": ["crispy_forms", "crispy_forms_tags", "crispy_bootstrap5"],
+    "django-import-export": ["import_export"],
+    "django-celery-beat": ["django_celery_beat"],
+    "django-celery-results": ["django_celery_results"],
+    "django-model-utils": ["model_utils"],
+    "django-filter": ["django_filters"],
+    "drf-spectacular": ["drf_spectacular"],
+    "drf-yasg": ["drf_yasg"],
+    # More common packages
+    "flask-sqlalchemy": ["flask_sqlalchemy"],
+    "flask-migrate": ["flask_migrate"],
+    "flask-cors": ["flask_cors"],
+    "flask-jwt-extended": ["flask_jwt_extended"],
+    "flask-login": ["flask_login"],
+    "flask-mail": ["flask_mail"],
+    "flask-wtf": ["flask_wtf"],
+    "flask-caching": ["flask_caching"],
+    "python-socketio": ["socketio"],
+    "python-engineio": ["engineio"],
+    "twisted": ["twisted"],
+    "google-cloud-storage": ["google.cloud.storage"],
+    "google-cloud-bigquery": ["google.cloud.bigquery"],
+    "google-auth": ["google.auth"],
+    "azure-storage-blob": ["azure.storage.blob"],
+    "sendgrid": ["sendgrid"],
+    "slack-sdk": ["slack_sdk"],
+    "discord.py": ["discord"],
+    "websocket-client": ["websocket"],
+    "python-slugify": ["slugify"],
+    "text-unidecode": ["text_unidecode"],
+    "markupsafe": ["markupsafe"],
+    "jinja2": ["jinja2"],
+    "pycparser": ["pycparser"],
+    "cffi": ["cffi"],
+    "charset-normalizer": ["charset_normalizer"],
 }
 
 
@@ -258,9 +306,12 @@ def _extract_java_imports(line: str) -> List[Tuple[str, str]]:
     """Extract Java import names."""
     results = []
 
-    m = re.match(r'^import\s+(?:static\s+)?([a-zA-Z_][a-zA-Z0-9_.]*)', line)
+    # Match: import com.foo.Bar; or import com.foo.*; or import static com.foo.Bar.method
+    m = re.match(r'^import\s+(?:static\s+)?([a-zA-Z_][a-zA-Z0-9_.]*\.?)\*?;', line.strip())
+    if not m:
+        m = re.match(r'^import\s+(?:static\s+)?([a-zA-Z_][a-zA-Z0-9_.]*)', line)
     if m:
-        raw = m.group(1)
+        raw = m.group(1).rstrip('.')
         # java.util.* -> skip (stdlib)
         if raw.startswith("java.") or raw.startswith("javax."):
             return results
@@ -306,6 +357,10 @@ def match_deps_to_imports(
         # Go: strip version suffix for module matching (github.com/user/repo/v5 -> github.com/user/repo)
         if ecosystem == "go" and re.search(r'/v\d+$', d.name):
             variants.add(re.sub(r'/v\d+$', '', d.name))
+        # Java: groupId:artifactId -> also match groupId as a prefix
+        if ecosystem == "java" and ":" in d.name:
+            group_id = d.name.split(":")[0]
+            variants.add(group_id)
         dep_variants[d.name] = variants
 
     # Also collect bin/script names from package.json for npm
@@ -323,11 +378,13 @@ def match_deps_to_imports(
                 used.add(dep.name)
                 matched = True
                 break
-            # Java: match groupId:artifactId from import path
-            if ecosystem == "java" and dep.name in imp:
-                used.add(dep.name)
-                matched = True
-                break
+            # Java: match groupId prefix from import path
+            if ecosystem == "java" and ":" in dep.name:
+                group_id = dep.name.split(":")[0]
+                if imp.startswith(group_id) or imp.startswith(group_id + "."):
+                    used.add(dep.name)
+                    matched = True
+                    break
         if not matched and imp in bin_names:
             # It's a CLI binary, not a code import
             for dep in deps:

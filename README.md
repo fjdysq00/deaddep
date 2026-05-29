@@ -97,13 +97,23 @@ deaddep scan . --include-dev
 - **Subpath imports**: `import x from 'lodash/merge'` → matched to `lodash`
 - **Python extras**: `package[extra]>=1.0` → matched to `package`
 - **Go module paths**: `github.com/user/repo/sub` → matched to `github.com/user/repo`
+- **Go version suffixes**: `github.com/golang-jwt/jwt/v5` → matched correctly
 - **Ruby underscored names**: `active_record` → matched to `activerecord`
-- **Java coordinates**: `org.apache.commons:commons-lang3` matched from `import org.apache.commons.lang3.*`
+- **Java coordinates**: `org.springframework.boot:starter-web` matched from `import org.springframework.*`
+- **Java wildcard imports**: `import com.foo.Bar.*` parsed correctly
+- **Known package→import mappings**: `python-dotenv`→`dotenv`, `Pillow`→`PIL`, `beautifulsoup4`→`bs4`, `djangorestframework`→`rest_framework`, `Pillow`→`PIL`, `scikit-learn`→`sklearn`, and 50+ more
+- **TypeScript type packages**: `@types/react` reported as "Type definitions" (not a real unused dep)
+- **CLI/build tools**: `eslint`, `vite`, `gunicorn`, `typescript`, etc. reported as "CLI/build tool"
+- **Stdlib filtering**: `fs`, `os`, `sys`, `fmt`, `java.util.*` etc. correctly ignored
 
 ## Limitations
 
 - **Dynamic imports** (`require(variable)`) are not detected — only static string imports
-- **CLI-only dependencies** that are never imported but used as commands may be flagged (use `--include-dev` to see these in devDependencies)
+- **Django settings.py**: String references like `'corsheaders.middleware.CorsMiddleware'` in `INSTALLED_APPS` / `MIDDLEWARE` are not parsed — only `import`/`from` statements
+- **Maven starters**: `spring-boot-starter-*` are dependency aggregators with no direct imports — they will be flagged as unused (correctly, from an import perspective)
+- **Ruby autoloading**: Rails' implicit `require` via `Bundler.require` means most gems won't appear as explicit imports
+- **Annotation processors**: `lombok`, `mapstruct` etc. are used via annotations/bytecode, not imports
+- **JDBC drivers**: `postgresql`, `mysql-connector` etc. are loaded by the database layer, not imported
 - **Re-exports** through barrel files may cause false positives for complex projects
 - For production use, cross-reference results with your test files too
 
