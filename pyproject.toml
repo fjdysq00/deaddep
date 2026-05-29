@@ -1,0 +1,30 @@
+[project]
+name = "deaddep"
+version = "1.0.0"
+description = "Detect unused dependencies across JavaScript, Python, Go, Ruby, and Java — one CLI, zero config"
+authors = [{name = "Your Name", email = "your@email.com"}]
+license = {text = "MIT"}
+readme = "README.md"
+requires-python = ">=3.9"
+keywords = ["dependencies", "unused", "dead-code", "package-manager", "cleanup", "developer-tools"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "click>=8.0",
+    "rich>=13.0",
+]
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+[project.scripts]
+deaddep = "deaddep.cli:main"
+[project.urls]
+Homepage = "https://github.com/yourusername/deaddep"
+Repository = "https://github.com/yourusername/deaddep"
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
